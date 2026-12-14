@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveTrack - Share Location</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 15px;
+            background: #f4f6f8;
+        }
+
+        #map {
+            height: 450px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 8px;
+            border: 0;
+            border-radius: 6px;
+            color: white;
+            background: #087f5b;
+            cursor: pointer;
+        }
+
+        #stopBtn {
+            background: #d63031;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>LiveTrack</h1>
+    <h2>Share Your Live Location</h2>
+
+    <p>Your location will be shared only after you allow permission.</p>
+
+    <button id="startBtn">Start Sharing</button>
+    <button id="stopBtn">Stop Sharing</button>
+
+    <p id="status">Sharing stopped.</p>
+    <p id="coordinates"></p>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const token = {{ token | tojson }};
+
+        const map = L.map("map").setView([20.5937, 78.9629], 5);
+
+        const streetMap = L.tileLayer(
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            { attribution: "&copy; OpenStreetMap contributors" }
+        );
+
+        const satelliteMap = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { attribution: "Tiles &copy; Esri" }
+        );
+
+        satelliteMap.addTo(map);
+
+        L.control.layers({
+            "Satellite View": satelliteMap,
+            "Street Map": streetMap
+        }).addTo(map);
+
+        let marker = null;
+        let watchId = null;
+
+        const status = document.getElementById("status");
+        const coordinates = document.getElementById("coordinates");
+
+        document.getElementById("startBtn").addEventListener("click", function () {
+
+            if (!navigator.geolocation) {
+                status.textContent = "Location is not supported.";
+                return;
+            }
+
+            if (watchId !== null) {
+                status.textContent = "Sharing is already running.";
+                return;
+            }
+
+            status.textContent = "Requesting location permission...";
+
+            watchId = navigator.geolocation.watchPosition(
+                async function (position) {
+
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    coordinates.textContent =
+                        "Latitude: " + lat.toFixed(6) +
+                        " | Longitude: " + lng.toFixed(6);
+
+                    const location = [lat, lng];
+
+                    if (marker === null) {
+                        marker = L.marker(location).addTo(map);
+                    } else {
+                        marker.setLatLng(location);
+                    }
+
+                    map.setView(location, 17);
+
+                    try {
+                        const response = await fetch(
+                            "/update-location/" + encodeURIComponent(token),
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify({
+                                    latitude: lat,
+                                    longitude: lng
+                                })
+                            }
+                        );
+
+                        const result = await response.json();
+
+                        if (!response.ok || !result.success) {
+                            status.textContent = result.message || "Location upload failed.";
+                            return;
+                        }
+
+                        status.textContent = "Your location is being shared.";
+
+                    } catch (error) {
+                        status.textContent = "Could not send location to server.";
+                    }
+                },
+
+                function (error) {
+                    if (watchId !== null) {
+                        navigator.geolocation.clearWatch(watchId);
+                        watchId = null;
+                    }
+
+                    status.textContent = "Location error: " + error.message;
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 0,
+                    timeout: 15000
+                }
+            );
+        });
+
+        document.getElementById("stopBtn").addEventListener("click", async function () {
+
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            try {
+                await fetch("/stop-sharing/" + encodeURIComponent(token), {
+                    method: "POST"
+                });
+            } catch (error) {
+                console.error(error);
+            }
+
+            status.textContent = "Location sharing stopped.";
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveTrack Dashboard</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f4f6f8;
+            padding: 15px;
+        }
+
+        #map {
+            height: 480px;
+            width: 100%;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        #status {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>LiveTrack Dashboard</h1>
+    <h2>Recipient Live Location</h2>
+
+    <p id="status">Waiting for location...</p>
+    <p id="coordinates"></p>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const token = {{ token | tojson }};
+
+        const map = L.map("map").setView([20.5937, 78.9629], 5);
+
+        const satellite = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { attribution: "Tiles &copy; Esri" }
+        ).addTo(map);
+
+        let marker = null;
+        let lastLocation = "";
+
+        const status = document.getElementById("status");
+        const coordinates = document.getElementById("coordinates");
+
+        async function getLiveLocation() {
+            try {
+                const response = await fetch(
+                    "/get-location/" + encodeURIComponent(token)
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    status.textContent = "Unable to get location.";
+                    return;
+                }
+
+                if (!result.sharing) {
+                    status.textContent = "Location sharing is stopped.";
+                    return;
+                }
+
+                if (!result.location) {
+                    status.textContent = "Waiting for recipient to share location...";
+                    return;
+                }
+
+                const lat = result.location.latitude;
+                const lng = result.location.longitude;
+                const currentLocation = lat + "," + lng;
+
+                coordinates.textContent =
+                    "Latitude: " + lat.toFixed(6) +
+                    " | Longitude: " + lng.toFixed(6);
+
+                status.textContent = "Recipient location is updating.";
+
+                if (marker === null) {
+                    marker = L.marker([lat, lng])
+                        .addTo(map)
+                        .bindPopup("Recipient Location");
+
+                    map.setView([lat, lng], 17);
+
+                } else {
+                    marker.setLatLng([lat, lng]);
+
+                    if (currentLocation !== lastLocation) {
+                        map.panTo([lat, lng]);
+                    }
+                }
+
+                lastLocation = currentLocation;
+
+            } catch (error) {
+                status.textContent = "Server connection failed.";
+            }
+        }
+
+        getLiveLocation();
+        setInterval(getLiveLocation, 3000);
+    </script>
+
+</body>
+</html>

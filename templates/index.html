@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LiveTrack - Location Sharing</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Welcome to LiveTrack!</h1>
+        <h2>Live Location Sharing</h2>
+
+        <form id="locationForm">
+
+            <label for="phone">Enter Mobile Number:</label>
+
+            <input
+                type="tel"
+                id="phone"
+                name="phone"
+                placeholder="Enter 10 digit number"
+                maxlength="10"
+                required
+            >
+
+            <div class="consent">
+                <input
+                    type="checkbox"
+                    id="consent"
+                    required
+                >
+
+                <label for="consent">
+                    I confirm that I want to send a
+                    location-sharing request.
+                </label>
+            </div>
+
+            <button type="submit" id="prepareBtn">
+                Prepare Request
+            </button>
+
+        </form>
+
+        <p id="message" aria-live="polite"></p>
+
+        <div id="shareOptions" style="display:none;">
+
+            <h3>Send Invitation</h3>
+
+            <button type="button" id="whatsappBtn">
+                Send on WhatsApp
+            </button>
+
+            <button type="button" id="smsBtn">
+                Send SMS
+            </button>
+
+            <p id="smsFallback" style="display:none;"></p>
+
+            <button type="button" id="copySmsBtn">
+                Copy SMS Message
+            </button>
+
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
