@@ -7,75 +7,113 @@
 
 body {
     font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #10172a, #263b65);
+    background: #eef3f8;
+    color: #1e293b;
+}
+
+.dashboard-header {
+    background: #142c45;
     color: white;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
+    text-align: center;
+    padding: 25px;
 }
 
-.container {
+.dashboard-header h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.dashboard {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+.card {
     background: white;
-    color: #172033;
-    width: 100%;
-    max-width: 450px;
-    padding: 35px;
-    border-radius: 18px;
-    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
 }
 
-h1 {
-    text-align: center;
-    color: #2563eb;
-    margin-bottom: 12px;
-}
-
-h2 {
-    text-align: center;
-    font-size: 20px;
-    margin-bottom: 15px;
-}
-
-p {
-    text-align: center;
-    color: #64748b;
-    margin-bottom: 25px;
-    line-height: 1.5;
+.card h2 {
+    color: #142c45;
+    margin-bottom: 18px;
 }
 
 label {
-    font-weight: bold;
+    display: block;
+    margin: 12px 0 8px;
 }
 
 input[type="tel"] {
     width: 100%;
     padding: 13px;
-    margin-top: 10px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     font-size: 16px;
 }
 
 .consent {
-    margin-top: 20px;
-    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.consent label {
+    margin: 0;
     line-height: 1.5;
 }
 
-button {
-    width: 100%;
-    padding: 14px;
-    margin-top: 22px;
-    background: #2563eb;
+button,
+.map-actions a {
+    display: inline-block;
+    background: #087e8b;
     color: white;
     border: none;
+    padding: 12px 18px;
     border-radius: 8px;
-    font-size: 16px;
     cursor: pointer;
+    text-decoration: none;
+    margin: 5px 3px;
 }
 
-button:hover {
-    background: #1d4ed8;
+button:hover,
+.map-actions a:hover {
+    background: #075e68;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+#shareOptions {
+    margin-top: 20px;
+}
+
+#dashboardStatus {
+    color: #087e8b;
+    font-weight: bold;
+}
+
+.map-note {
+    margin-top: 15px;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+@media (max-width: 700px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+        margin: 15px auto;
+    }
+
+    .card {
+        padding: 18px;
+    }
 }
