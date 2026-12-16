@@ -4,77 +4,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>LiveTrack - Location Sharing</title>
+    <title>LiveTrack Dashboard</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
 
-    <div class="container">
+<header class="dashboard-header">
+    <h1>📍 LiveTrack</h1>
+    <p>Live Location Sharing & Navigation</p>
+</header>
 
-        <h1>Welcome to LiveTrack!</h1>
-        <h2>Live Location Sharing</h2>
+<main class="dashboard">
+
+    <!-- LOCATION SHARING -->
+    <section class="card">
+        <h2>Location Sharing</h2>
 
         <form id="locationForm">
-
-            <label for="phone">Enter Mobile Number:</label>
-
-            <input
-                type="tel"
-                id="phone"
-                name="phone"
-                placeholder="Enter 10 digit number"
-                maxlength="10"
-                required
-            >
+            <label for="phone">Mobile Number</label>
+            <input type="tel" id="phone" name="phone"
+                   placeholder="Enter 10 digit number"
+                   maxlength="10" required>
 
             <div class="consent">
-                <input
-                    type="checkbox"
-                    id="consent"
-                    required
-                >
-
+                <input type="checkbox" id="consent" required>
                 <label for="consent">
-                    I confirm that I want to send a
-                    location-sharing request.
+                    I confirm that I want to send a location-sharing request.
                 </label>
             </div>
 
             <button type="submit" id="prepareBtn">
                 Prepare Request
             </button>
-
         </form>
 
         <p id="message" aria-live="polite"></p>
 
         <div id="shareOptions" style="display:none;">
-
             <h3>Send Invitation</h3>
 
-            <button type="button" id="whatsappBtn">
-                Send on WhatsApp
-            </button>
-
-            <button type="button" id="smsBtn">
-                Send SMS
-            </button>
+            <button type="button" id="whatsappBtn">WhatsApp</button>
+            <button type="button" id="smsBtn">SMS</button>
+            <button type="button" id="copySmsBtn">Copy SMS Message</button>
 
             <p id="smsFallback" style="display:none;"></p>
-
-            <button type="button" id="copySmsBtn">
-                Copy SMS Message
-            </button>
-
+            <p id="trackLink"></p>
         </div>
+    </section>
 
-    </div>
+    <!-- OWN LOCATION -->
+    <section class="card">
+        <h2>Your Live Location</h2>
+        <p id="dashboardStatus">Waiting for your location</p>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+        <button type="button" id="startBtn">
+            Start My Location
+        </button>
+
+        <button type="button" id="stopBtn">
+            Stop My Location
+        </button>
+
+        <p id="coordinates">Coordinates not available</p>
+    </section>
+
+    <!-- DESTINATION -->
+    <section class="card">
+        <h2>🧭 Navigation</h2>
+
+        <label for="destination">Enter Destination</label>
+        <input
+            type="text"
+            id="destination"
+            placeholder="Example: Gateway of India, Mumbai"
+        >
+
+        <button type="button" id="searchDestinationBtn">
+            Search Destination
+        </button>
+
+        <p id="destinationStatus">
+            Search for a destination to continue.
+        </p>
+
+        <input type="hidden" id="destinationLat">
+        <input type="hidden" id="destinationLng">
+
+        <button type="button" id="calculateRoutesBtn">
+            Calculate Both Routes
+        </button>
+    </section>
+
+    <!-- ROUTE RESULTS -->
+    <section class="card">
+        <h2>Route 1 – Your Location</h2>
+        <div id="yourRouteResult">
+            Waiting for route calculation.
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Route 2 – Recipient Location</h2>
+        <div id="recipientRouteResult">
+            Waiting for recipient's consent and location.
+        </div>
+    </section>
+
+    <!-- MAP -->
+    <section class="card">
+        <h2>🗺️ Live Navigation Map</h2>
+
+        <div id="map" style="height:450px; width:100%;"></div>
+
+        <p>
+            Map layers:
+            Satellite View / Street Map
+        </p>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="card">
+        <h2>Privacy & Safety</h2>
+        <p>
+            A mobile number alone cannot reveal anyone's location.
+            Both people must explicitly consent to location sharing.
+        </p>
+    </section>
+
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 
 </body>
 </html>
