@@ -101,6 +101,71 @@
         </button>
     </section>
 
+    <!-- NEW PLACE SEARCH -->
+    <section class="card">
+        <h2>🔎 Explore Nearby Places</h2>
+
+        <label for="placeSearch">
+            Search Shops, Companies, Stations and Places
+        </label>
+
+        <input
+            type="text"
+            id="placeSearch"
+            placeholder="Example: Railway station, hospital, hotel"
+        >
+
+        <button type="button" id="placeSearchBtn">
+            Search Places
+        </button>
+
+        <p id="placeSearchStatus" aria-live="polite">
+            Search for places around your selected location.
+        </p>
+
+        <div id="placeResults"></div>
+    </section>
+
+<!-- LIVE DISTANCE -->
+<section class="card">
+    <h2>📍 Live Distance</h2>
+
+    <p id="liveDistance">
+        Waiting for both users' locations...
+    </p>
+
+    <p id="roadDistance">
+        Road distance: Not calculated yet.
+    </p>
+
+    <p id="travelTime">
+        Estimated travel time: Not calculated yet.
+    </p>
+</section>
+
+<!-- LIVE NAVIGATION STATUS -->
+<section class="card">
+    <h2>🧭 Live Navigation Status</h2>
+
+    <div class="navigation-status">
+        <h3>📍 Your Navigation</h3>
+        <p id="yourNavigationStatus">Waiting for your location...</p>
+        <p id="yourRemainingDistance">Remaining Distance: --</p>
+        <p id="yourETA">Estimated Arrival: --</p>
+    </div>
+
+    <hr>
+
+    <div class="navigation-status">
+        <h3>📍 Recipient Navigation</h3>
+        <p id="recipientNavigationStatus">Waiting for recipient location...</p>
+        <p id="recipientRemainingDistance">Remaining Distance: --</p>
+        <p id="recipientETA">Estimated Arrival: --</p>
+    </div>
+</section>
+
+
+
     <!-- ROUTE RESULTS -->
     <section class="card">
         <h2>Route 1 – Your Location</h2>

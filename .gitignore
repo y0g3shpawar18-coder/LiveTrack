@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.env
+
+# Database
+LiveTrack.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*_backup.py
+*_backup.js
+*_backup.html
+
+# Editor files
+.vscode/

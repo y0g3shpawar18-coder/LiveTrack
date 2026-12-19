@@ -21,6 +21,7 @@
             height: 450px;
             width: 100%;
             margin-top: 20px;
+            border-radius: 10px;
         }
 
         button {
@@ -36,13 +37,19 @@
         #stopBtn {
             background: #d63031;
         }
+
+        .map-links a {
+            display: inline-block;
+            margin: 8px;
+            color: #0759a5;
+        }
     </style>
 </head>
 
 <body>
 
     <h1>LiveTrack</h1>
-    <h2>Share Your Live Location</h2>
+    <h2>Two-Way Live Location Sharing</h2>
 
     <p>Your location will be shared only after you allow permission.</p>
 
@@ -51,6 +58,21 @@
 
     <p id="status">Sharing stopped.</p>
     <p id="coordinates"></p>
+    <p id="ownerStatus">Waiting for owner's location...</p>
+
+    <div class="map-links">
+        <a id="myGoogleMaps" href="#" target="_blank" rel="noopener">
+            Open My Location in Google Maps
+        </a>
+
+        <a id="ownerGoogleMaps" href="#" target="_blank" rel="noopener">
+            Open Owner Location in Google Maps
+        </a>
+
+        <a id="directionsLink" href="#" target="_blank" rel="noopener">
+            Directions to Owner
+        </a>
+    </div>
 
     <div id="map"></div>
 
@@ -78,11 +100,159 @@
             "Street Map": streetMap
         }).addTo(map);
 
-        let marker = null;
+        let myMarker = null;
+        let ownerMarker = null;
         let watchId = null;
+        let ownerTimer = null;
+        let myLocation = null;
+        let ownerLocation = null;
 
         const status = document.getElementById("status");
         const coordinates = document.getElementById("coordinates");
+        const ownerStatus = document.getElementById("ownerStatus");
+
+        async function sendMyLocation(position) {
+
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            myLocation = {
+                latitude: lat,
+                longitude: lng
+            };
+
+            const point = [lat, lng];
+
+            if (!myMarker) {
+                myMarker = L.marker(point)
+                    .addTo(map)
+                    .bindPopup("Your Location");
+            } else {
+                myMarker.setLatLng(point);
+            }
+
+            coordinates.textContent =
+                "Your Latitude: " + lat.toFixed(6) +
+                " | Longitude: " + lng.toFixed(6);
+
+            document.getElementById("myGoogleMaps").href =
+                "https://www.google.com/maps/search/?api=1&query=" +
+                lat + "," + lng;
+
+            try {
+
+                const response = await fetch(
+                    "/update-location/" +
+                    encodeURIComponent(token) + "/recipient",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            latitude: lat,
+                            longitude: lng
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    status.textContent =
+                        result.message || "Location upload failed.";
+                    return;
+                }
+
+                status.textContent = "Your location is being shared.";
+
+            } catch (error) {
+                status.textContent = "Could not send location to server.";
+            }
+        }
+
+
+        async function getOwnerLocation() {
+
+            try {
+
+                const response = await fetch(
+                    "/get-location/" + encodeURIComponent(token)
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    ownerStatus.textContent = "Unable to get Owner location.";
+                    return;
+                }
+
+                const owner = result.owner;
+
+                if (owner && owner.sharing && owner.location) {
+
+                    ownerLocation = owner.location;
+
+                    const lat = ownerLocation.latitude;
+                    const lng = ownerLocation.longitude;
+                    const point = [lat, lng];
+
+                    if (!ownerMarker) {
+                        ownerMarker = L.marker(point)
+                            .addTo(map)
+                            .bindPopup("Owner Location");
+                    } else {
+                        ownerMarker.setLatLng(point);
+                    }
+
+                    ownerStatus.textContent = "Owner's live location is available.";
+
+                    document.getElementById("ownerGoogleMaps").href =
+                        "https://www.google.com/maps/search/?api=1&query=" +
+                        lat + "," + lng;
+
+                    if (myLocation) {
+                        document.getElementById("directionsLink").href =
+                            "https://www.google.com/maps/dir/?api=1&origin=" +
+                            myLocation.latitude + "," + myLocation.longitude +
+                            "&destination=" + lat + "," + lng;
+                    }
+
+                } else {
+
+                    ownerLocation = null;
+                    ownerStatus.textContent = "Waiting for Owner to share location.";
+
+                    if (ownerMarker) {
+                        map.removeLayer(ownerMarker);
+                        ownerMarker = null;
+                    }
+                }
+
+                const points = [];
+
+                if (myLocation) {
+                    points.push([myLocation.latitude, myLocation.longitude]);
+                }
+
+                if (ownerLocation) {
+                    points.push([
+                        ownerLocation.latitude,
+                        ownerLocation.longitude
+                    ]);
+                }
+
+                if (points.length === 2) {
+                    map.fitBounds(points, { padding: [40, 40] });
+                } else if (points.length === 1) {
+                    map.setView(points[0], 16);
+                }
+
+            } catch (error) {
+                ownerStatus.textContent = "Server connection failed.";
+            }
+        }
+
 
         document.getElementById("startBtn").addEventListener("click", function () {
 
@@ -99,53 +269,7 @@
             status.textContent = "Requesting location permission...";
 
             watchId = navigator.geolocation.watchPosition(
-                async function (position) {
-
-                    const lat = position.coords.latitude;
-                    const lng = position.coords.longitude;
-
-                    coordinates.textContent =
-                        "Latitude: " + lat.toFixed(6) +
-                        " | Longitude: " + lng.toFixed(6);
-
-                    const location = [lat, lng];
-
-                    if (marker === null) {
-                        marker = L.marker(location).addTo(map);
-                    } else {
-                        marker.setLatLng(location);
-                    }
-
-                    map.setView(location, 17);
-
-                    try {
-                        const response = await fetch(
-                            "/update-location/" + encodeURIComponent(token),
-                            {
-                                method: "POST",
-                                headers: {
-                                    "Content-Type": "application/json"
-                                },
-                                body: JSON.stringify({
-                                    latitude: lat,
-                                    longitude: lng
-                                })
-                            }
-                        );
-
-                        const result = await response.json();
-
-                        if (!response.ok || !result.success) {
-                            status.textContent = result.message || "Location upload failed.";
-                            return;
-                        }
-
-                        status.textContent = "Your location is being shared.";
-
-                    } catch (error) {
-                        status.textContent = "Could not send location to server.";
-                    }
-                },
+                sendMyLocation,
 
                 function (error) {
                     if (watchId !== null) {
@@ -164,6 +288,7 @@
             );
         });
 
+
         document.getElementById("stopBtn").addEventListener("click", async function () {
 
             if (watchId !== null) {
@@ -172,15 +297,28 @@
             }
 
             try {
-                await fetch("/stop-sharing/" + encodeURIComponent(token), {
-                    method: "POST"
-                });
+                await fetch(
+                    "/stop-sharing/" + encodeURIComponent(token) + "/recipient",
+                    { method: "POST" }
+                );
             } catch (error) {
                 console.error(error);
             }
 
-            status.textContent = "Location sharing stopped.";
+            myLocation = null;
+
+            if (myMarker) {
+                map.removeLayer(myMarker);
+                myMarker = null;
+            }
+
+            coordinates.textContent = "";
+            status.textContent = "Your location sharing stopped.";
         });
+
+
+        getOwnerLocation();
+        ownerTimer = setInterval(getOwnerLocation, 3000);
     </script>
 
 </body>
