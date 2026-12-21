@@ -17,3 +17,7 @@ LiveTrack.db
 
 # Editor files
 .vscode/
+node_modules/
+app_before_dashboards.py
+app_js_before_dashboards.js
+style_before_dashboards.css
