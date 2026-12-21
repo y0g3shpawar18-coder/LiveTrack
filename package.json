@@ -1,0 +1,25 @@
+{
+  "name": "livetrack",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app_js_before_dashboards.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/y0g3shpawar18-coder/LiveTrack.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/y0g3shpawar18-coder/LiveTrack/issues"
+  },
+  "homepage": "https://github.com/y0g3shpawar18-coder/LiveTrack#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

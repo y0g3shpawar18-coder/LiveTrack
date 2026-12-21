@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveTrack Emergency SOS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header class="dashboard-header">
+    <h1>🆘 Emergency SOS</h1>
+    <p>Emergency Location & Trusted Contacts</p>
+</header>
+
+<!-- PAGE NAVIGATION -->
+<nav class="dashboard-navigation">
+
+    <a href="{{ url_for('home') }}" class="dashboard-link">
+        🏠 Home
+    </a>
+
+    <a href="{{ url_for('tracker_dashboard') }}" class="dashboard-link">
+        🗺️ Back to Live Tracker
+    </a>
+
+</nav>
+
+<main class="dashboard">
+
+    <!-- EMERGENCY SOS -->
+    <section class="card emergency-card">
+        <h2>Emergency SOS</h2>
+
+        <p>
+            Use this feature when you need emergency assistance.
+            Your location will only be shared after you grant permission.
+        </p>
+
+        <button type="button" id="sosButton" class="sos-button">
+            🆘 SEND SOS
+        </button>
+
+        <p id="sosStatus" aria-live="polite">
+            Emergency alert is not active.
+        </p>
+    </section>
+
+    <!-- TRUSTED CONTACTS -->
+    <section class="card">
+        <h2>Trusted Contacts</h2>
+
+        <p>Add people you trust who can receive your emergency alerts.</p>
+
+        <label for="contactName">Contact Name</label>
+
+        <input
+            type="text"
+            id="contactName"
+            placeholder="Enter contact name"
+        >
+
+        <label for="contactPhone">Mobile Number</label>
+
+        <input
+            type="tel"
+            id="contactPhone"
+            maxlength="10"
+            placeholder="10 digit mobile number"
+        >
+
+        <button type="button" id="addContactButton">
+            Add Trusted Contact
+        </button>
+
+        <div id="trustedContacts">
+            <p>No trusted contacts added yet.</p>
+        </div>
+    </section>
+
+    <!-- EMERGENCY LOCATION -->
+    <section class="card">
+        <h2>Emergency Location</h2>
+
+        <p id="emergencyLocationStatus">
+            Location has not been requested.
+        </p>
+
+        <p id="emergencyCoordinates">
+            Coordinates not available.
+        </p>
+
+        <p>
+            Live location access requires the person's permission.
+            If permission is unavailable, LiveTrack cannot retrieve
+            their current location automatically.
+        </p>
+    </section>
+
+</main>
+
+</body>
+</html>

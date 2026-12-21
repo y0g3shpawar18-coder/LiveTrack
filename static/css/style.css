@@ -163,3 +163,55 @@ button:hover,
         font-size: 25px;
     }
 }
+
+
+/* =====================================
+   HOME AND EMERGENCY DASHBOARD STYLING
+===================================== */
+
+.dashboard-link {
+    display: inline-block;
+    background: #087e8b;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.dashboard-link:hover {
+    background: #075e68;
+}
+
+.emergency-card {
+    border-top: 5px solid #dc2626;
+}
+
+.emergency-link,
+.sos-button {
+    background: #dc2626;
+}
+
+.emergency-link:hover,
+.sos-button:hover {
+    background: #b91c1c;
+}
+
+.sos-button {
+    display: block;
+    font-size: 20px;
+    font-weight: bold;
+    padding: 18px 28px;
+    margin: 20px auto;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+}
+
+#sosStatus {
+    margin-top: 12px;
+    font-weight: bold;
+}
+

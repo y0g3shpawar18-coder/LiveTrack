@@ -6,13 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LiveTrack Dashboard</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
-    <link rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
-
 <body>
 
 <header class="dashboard-header">
@@ -20,9 +16,13 @@
     <p>Live Location Sharing & Navigation</p>
 </header>
 
+<nav class="dashboard-navigation">
+    <a href="{{ url_for('home') }}" class="dashboard-link">🏠 Home</a>
+    <a href="{{ url_for('emergency_dashboard') }}" class="dashboard-link emergency-link">🆘 Emergency SOS</a>
+</nav>
+
 <main class="dashboard">
 
-    <!-- LOCATION SHARING -->
     <section class="card">
         <h2>Location Sharing</h2>
 
@@ -39,51 +39,62 @@
                 </label>
             </div>
 
-            <button type="submit" id="prepareBtn">
-                Prepare Request
-            </button>
+            <button type="submit" id="prepareBtn">Prepare Request</button>
         </form>
 
         <p id="message" aria-live="polite"></p>
 
         <div id="shareOptions" style="display:none;">
             <h3>Send Invitation</h3>
-
             <button type="button" id="whatsappBtn">WhatsApp</button>
             <button type="button" id="smsBtn">SMS</button>
             <button type="button" id="copySmsBtn">Copy SMS Message</button>
-
             <p id="smsFallback" style="display:none;"></p>
             <p id="trackLink"></p>
         </div>
     </section>
 
-    <!-- OWN LOCATION -->
     <section class="card">
-        <h2>Your Live Location</h2>
+        <h2>📍 Your Live Location</h2>
         <p id="dashboardStatus">Waiting for your location</p>
 
-        <button type="button" id="startBtn">
-            Start My Location
-        </button>
-
-        <button type="button" id="stopBtn">
-            Stop My Location
-        </button>
+        <button type="button" id="startBtn">Start My Location</button>
+        <button type="button" id="stopBtn">Stop My Location</button>
 
         <p id="coordinates">Coordinates not available</p>
+
+        <a id="myGoogleMaps" href="#" target="_blank"
+           rel="noopener" class="dashboard-link">
+            Open Your Location in Google Maps
+        </a>
     </section>
 
-    <!-- DESTINATION -->
+    <section class="card">
+        <h2>📍 Recipient Live Location</h2>
+
+        <p id="recipientStatus">
+            Waiting for recipient to share location...
+        </p>
+
+        <p id="recipientCoordinates">
+            Recipient coordinates not available.
+        </p>
+
+        <button type="button" id="googleLocationBtn" disabled>
+            Open Recipient Location in Google Maps
+        </button>
+
+        <button type="button" id="googleDirectionsBtn" disabled>
+            Get Directions to Recipient
+        </button>
+    </section>
+
     <section class="card">
         <h2>🧭 Navigation</h2>
 
         <label for="destination">Enter Destination</label>
-        <input
-            type="text"
-            id="destination"
-            placeholder="Example: Gateway of India, Mumbai"
-        >
+        <input type="text" id="destination"
+               placeholder="Example: Gateway of India, Mumbai">
 
         <button type="button" id="searchDestinationBtn">
             Search Destination
@@ -101,7 +112,6 @@
         </button>
     </section>
 
-    <!-- NEW PLACE SEARCH -->
     <section class="card">
         <h2>🔎 Explore Nearby Places</h2>
 
@@ -109,15 +119,10 @@
             Search Shops, Companies, Stations and Places
         </label>
 
-        <input
-            type="text"
-            id="placeSearch"
-            placeholder="Example: Railway station, hospital, hotel"
-        >
+        <input type="text" id="placeSearch"
+               placeholder="Example: Railway station, hospital, hotel">
 
-        <button type="button" id="placeSearchBtn">
-            Search Places
-        </button>
+        <button type="button" id="placeSearchBtn">Search Places</button>
 
         <p id="placeSearchStatus" aria-live="polite">
             Search for places around your selected location.
@@ -126,52 +131,38 @@
         <div id="placeResults"></div>
     </section>
 
-<!-- LIVE DISTANCE -->
-<section class="card">
-    <h2>📍 Live Distance</h2>
+    <section class="card">
+        <h2>📍 Live Distance</h2>
+        <p id="liveDistance">Waiting for both users' locations...</p>
+        <p id="roadDistance">Road distance: Not calculated yet.</p>
+        <p id="travelTime">Estimated travel time: Not calculated yet.</p>
+    </section>
 
-    <p id="liveDistance">
-        Waiting for both users' locations...
-    </p>
+    <section class="card">
+        <h2>🧭 Live Navigation Status</h2>
 
-    <p id="roadDistance">
-        Road distance: Not calculated yet.
-    </p>
+        <div class="navigation-status">
+            <h3>📍 Your Navigation</h3>
+            <p id="yourNavigationStatus">Waiting for your location...</p>
+            <p id="yourRemainingDistance">Remaining Distance: --</p>
+            <p id="yourETA">Estimated Arrival: --</p>
+        </div>
 
-    <p id="travelTime">
-        Estimated travel time: Not calculated yet.
-    </p>
-</section>
+        <hr>
 
-<!-- LIVE NAVIGATION STATUS -->
-<section class="card">
-    <h2>🧭 Live Navigation Status</h2>
+        <div class="navigation-status">
+            <h3>📍 Recipient Navigation</h3>
+            <p id="recipientNavigationStatus">
+                Waiting for recipient location...
+            </p>
+            <p id="recipientRemainingDistance">Remaining Distance: --</p>
+            <p id="recipientETA">Estimated Arrival: --</p>
+        </div>
+    </section>
 
-    <div class="navigation-status">
-        <h3>📍 Your Navigation</h3>
-        <p id="yourNavigationStatus">Waiting for your location...</p>
-        <p id="yourRemainingDistance">Remaining Distance: --</p>
-        <p id="yourETA">Estimated Arrival: --</p>
-    </div>
-
-    <hr>
-
-    <div class="navigation-status">
-        <h3>📍 Recipient Navigation</h3>
-        <p id="recipientNavigationStatus">Waiting for recipient location...</p>
-        <p id="recipientRemainingDistance">Remaining Distance: --</p>
-        <p id="recipientETA">Estimated Arrival: --</p>
-    </div>
-</section>
-
-
-
-    <!-- ROUTE RESULTS -->
     <section class="card">
         <h2>Route 1 – Your Location</h2>
-        <div id="yourRouteResult">
-            Waiting for route calculation.
-        </div>
+        <div id="yourRouteResult">Waiting for route calculation.</div>
     </section>
 
     <section class="card">
@@ -181,19 +172,21 @@
         </div>
     </section>
 
-    <!-- MAP -->
-    <section class="card">
-        <h2>🗺️ Live Navigation Map</h2>
+    <!-- MAP: HIDDEN UNTIL RECIPIENT SHARES LOCATION -->
+    <section class="card" id="liveMapSection" style="display:none;">
+
+        <h2>🗺️ Recipient Live Navigation Map</h2>
+
+        <p id="recipientAreaName">
+            Waiting for recipient location...
+        </p>
 
         <div id="map" style="height:450px; width:100%;"></div>
 
-        <p>
-            Map layers:
-            Satellite View / Street Map
-        </p>
+        <p>Map layers: Satellite View / Street Map</p>
+
     </section>
 
-    <!-- PRIVACY -->
     <section class="card">
         <h2>Privacy & Safety</h2>
         <p>

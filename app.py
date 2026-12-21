@@ -335,14 +335,31 @@ def invitation_exists(token):
 
 
 # ------------------------------------------
-# OWNER DASHBOARD
+# DASHBOARD 1 - HOME
 # ------------------------------------------
 
 @app.route("/")
 @login_required
 def home():
+    return render_template("home.html")
 
+
+# DASHBOARD 2 - LIVE TRACKER
+# ------------------------------------------
+
+@app.route("/tracker")
+@login_required
+def tracker_dashboard():
     return render_template("index.html")
+
+
+# DASHBOARD 3 - EMERGENCY SOS
+# ------------------------------------------
+
+@app.route("/emergency")
+@login_required
+def emergency_dashboard():
+    return render_template("emergency.html")
 
 
 # ------------------------------------------

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveTrack Home</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header class="dashboard-header">
+    <h1>📍 LiveTrack</h1>
+    <p>Live Location Sharing & Emergency Support</p>
+</header>
+
+<main class="dashboard home-dashboard">
+
+    <section class="card">
+        <h2>Welcome to LiveTrack</h2>
+
+        <p>Manage your live location and emergency support.</p>
+
+        <p>Logged in as: {{ session.get('user_email', '') }}</p>
+    </section>
+
+    <section class="card">
+        <h2>🗺️ Live Tracker</h2>
+        <p>Share and view live locations.</p>
+
+        <a class="dashboard-link"
+           href="{{ url_for('tracker_dashboard') }}">
+            OPEN LIVE TRACKER →
+        </a>
+    </section>
+
+    <section class="card emergency-card">
+        <h2>🆘 Emergency SOS</h2>
+        <p>Open emergency support.</p>
+
+        <a class="dashboard-link emergency-link"
+           href="{{ url_for('emergency_dashboard') }}">
+            OPEN EMERGENCY SOS →
+        </a>
+    </section>
+
+    <section class="card">
+        <h2>📍 Recipient Live Location</h2>
+
+        <p>
+            This page opens through the Tracking Link generated
+            after preparing a location-sharing invitation.
+        </p>
+    </section>
+
+    <section class="card">
+        <form action="{{ url_for('logout') }}" method="POST">
+            <button type="submit">Logout</button>
+        </form>
+    </section>
+
+</main>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
 
- // ==========================================
- // LIVETRACK - COMPLETE TWO WAY DASHBOARD
- // ==========================================
+// ==========================================
+// LIVETRACK - COMPLETE TWO WAY DASHBOARD
+// ==========================================
 
 // ==========================================
 // HTML ELEMENTS
@@ -25,6 +25,9 @@ const placeSearchBtn = document.getElementById("placeSearchBtn");
 const placeSearchStatus = document.getElementById("placeSearchStatus");
 const placeResults = document.getElementById("placeResults");
 
+const liveMapSection = document.getElementById("liveMapSection");
+const recipientAreaName = document.getElementById("recipientAreaName");
+
 let invitationPhone = "";
 let shareURL = "";
 let trackURL = "";
@@ -45,6 +48,9 @@ let placeMarkers = [];
 
 let roadRequestInProgress = false;
 let lastRoadRequestAt = 0;
+
+let lastReverseGeocodeAt = 0;
+let lastGeocodedPosition = null;
 
 
 // ==========================================
@@ -98,6 +104,143 @@ L.control.layers(
         collapsed: false
     }
 ).addTo(map);
+
+
+// ==========================================
+// RECIPIENT MAP SHOW / HIDE
+// ==========================================
+
+function showRecipientMap() {
+
+    if (!liveMapSection) return;
+
+    liveMapSection.style.display = "block";
+
+    setTimeout(function () {
+
+        map.invalidateSize();
+
+        if (recipientLocation) {
+
+            map.setView(
+                [
+                    recipientLocation.latitude,
+                    recipientLocation.longitude
+                ],
+                16
+            );
+        }
+
+    }, 150);
+}
+
+
+function hideRecipientMap() {
+
+    if (liveMapSection) {
+        liveMapSection.style.display = "none";
+    }
+
+    if (recipientMarker) {
+
+        map.removeLayer(recipientMarker);
+        recipientMarker = null;
+    }
+
+    if (recipientAreaName) {
+
+        recipientAreaName.textContent =
+            "Waiting for recipient location...";
+    }
+
+    lastGeocodedPosition = null;
+}
+
+
+// Hide map when dashboard first loads.
+hideRecipientMap();
+
+
+// ==========================================
+// RECIPIENT AREA NAME - REVERSE GEOCODING
+// ==========================================
+
+async function updateRecipientAreaName() {
+
+    if (!recipientLocation || !recipientAreaName) return;
+
+    const lat = recipientLocation.latitude;
+    const lng = recipientLocation.longitude;
+
+    // Do not request area name on every GPS update.
+    if (Date.now() - lastReverseGeocodeAt < 30000) return;
+
+    // Update area name only if recipient moved at least 100 metres.
+    if (lastGeocodedPosition) {
+
+        const moved = map.distance(
+            [lat, lng],
+            lastGeocodedPosition
+        );
+
+        if (moved < 100) return;
+    }
+
+    lastReverseGeocodeAt = Date.now();
+
+    try {
+
+        const url =
+            "https://photon.komoot.io/reverse?lat=" +
+            encodeURIComponent(lat) +
+            "&lon=" +
+            encodeURIComponent(lng);
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Area lookup failed");
+        }
+
+        const data = await response.json();
+
+        const properties =
+            data.features?.[0]?.properties || {};
+
+        const area = [
+            properties.name,
+            properties.street,
+            properties.district,
+            properties.city,
+            properties.state,
+            properties.country
+        ].filter(Boolean);
+
+        const uniqueArea = [...new Set(area)];
+
+        recipientAreaName.textContent =
+            uniqueArea.length
+                ? "Recipient Area: " + uniqueArea.join(", ")
+                : "Area name unavailable. Showing GPS location.";
+
+        lastGeocodedPosition = [lat, lng];
+
+        if (recipientMarker) {
+
+            recipientMarker.bindPopup(
+                "Recipient Live Location<br>" +
+                recipientAreaName.textContent
+            );
+        }
+
+    } catch (error) {
+
+        console.error("Area lookup error:", error);
+
+        recipientAreaName.textContent =
+            "Recipient GPS location is active. Area name unavailable.";
+    }
+}
 
 
 // ==========================================
@@ -226,7 +369,6 @@ async function calculateRoadDistance() {
         return;
     }
 
-    // Prevent too many public API requests.
     if (roadRequestInProgress) return;
 
     if (Date.now() - lastRoadRequestAt < 15000) return;
@@ -322,6 +464,15 @@ function updateMyMarker() {
         myLocation.longitude.toFixed(6);
 
     updateGoogleMapsLinks();
+
+    const navigationStatus =
+        document.getElementById("yourNavigationStatus");
+
+    if (navigationStatus) {
+        navigationStatus.textContent =
+            "Your live location is active.";
+    }
+
     calculateLiveDistance();
     calculateRoadDistance();
 }
@@ -332,9 +483,12 @@ function updateRecipientMarker() {
     if (!recipientLocation) return;
 
     const position = [
-        recipientLocation.latitude,
-        recipientLocation.longitude
+        Number(recipientLocation.latitude),
+        Number(recipientLocation.longitude)
     ];
+
+    // Show map only after recipient shares location.
+    showRecipientMap();
 
     if (recipientMarker) {
 
@@ -344,10 +498,53 @@ function updateRecipientMarker() {
 
         recipientMarker = L.marker(position)
             .addTo(map)
-            .bindPopup("Recipient Location");
+            .bindPopup("Recipient Live Location");
     }
 
+    const recipientStatus =
+        document.getElementById("recipientStatus");
+
+    const recipientCoordinates =
+        document.getElementById("recipientCoordinates");
+
+    const googleLocationBtn =
+        document.getElementById("googleLocationBtn");
+
+    const googleDirectionsBtn =
+        document.getElementById("googleDirectionsBtn");
+
+    if (recipientStatus) {
+
+        recipientStatus.textContent =
+            "Recipient is sharing live location.";
+    }
+
+    if (recipientCoordinates) {
+
+        recipientCoordinates.textContent =
+            "Latitude: " +
+            Number(recipientLocation.latitude).toFixed(6) +
+            " | Longitude: " +
+            Number(recipientLocation.longitude).toFixed(6);
+    }
+
+    if (googleLocationBtn) googleLocationBtn.disabled = false;
+
+    if (googleDirectionsBtn) googleDirectionsBtn.disabled = false;
+
     updateGoogleMapsLinks();
+
+    updateRecipientAreaName();
+
+    const navigationStatus =
+        document.getElementById("recipientNavigationStatus");
+
+    if (navigationStatus) {
+
+        navigationStatus.textContent =
+            "Recipient live location is active.";
+    }
+
     calculateLiveDistance();
     calculateRoadDistance();
 }
@@ -399,7 +596,7 @@ async function sendMyLocation(position) {
                 "Could not upload your location.";
         }
 
-    } catch (error) {
+    } catch {
 
         dashboardStatus.textContent =
             "Could not send location to server.";
@@ -594,6 +791,8 @@ form.addEventListener("submit", async function (event) {
         document.getElementById("trackLink").textContent =
             "Tracking link: " + trackURL;
 
+        saveLiveTrackData();
+
         startRecipientTracking();
 
     } catch (error) {
@@ -677,7 +876,7 @@ document.getElementById("copySmsBtn")
         message.textContent =
             "Invitation copied successfully!";
 
-    } catch (error) {
+    } catch {
 
         message.textContent =
             "Please copy the invitation manually.";
@@ -698,47 +897,126 @@ async function getRecipientLocation() {
         const token = trackURL.split("/").pop();
 
         const response = await fetch(
-            "/get-location/" + encodeURIComponent(token)
+            "/get-location/" + encodeURIComponent(token),
+            { cache: "no-store" }
         );
 
         const result = await response.json();
 
-        if (!response.ok || !result.success) return;
+        if (!response.ok || !result.success) {
 
-        const recipient = result.recipient;
+            const status =
+                document.getElementById("recipientStatus");
+
+            if (status) {
+                status.textContent =
+                    result.message ||
+                    "Could not load recipient location.";
+            }
+
+            return;
+        }
+
+        const recipient = result.recipient || {};
+
+        const recipientStatus =
+            document.getElementById("recipientStatus");
+
+        const recipientCoordinates =
+            document.getElementById("recipientCoordinates");
+
+        const googleLocationBtn =
+            document.getElementById("googleLocationBtn");
+
+        const googleDirectionsBtn =
+            document.getElementById("googleDirectionsBtn");
 
         if (
-            recipient &&
             recipient.sharing &&
-            recipient.location
+            recipient.location &&
+            Number.isFinite(Number(recipient.location.latitude)) &&
+            Number.isFinite(Number(recipient.location.longitude))
         ) {
 
-            recipientLocation = recipient.location;
+            recipientLocation = {
+
+                latitude: Number(recipient.location.latitude),
+
+                longitude: Number(recipient.location.longitude)
+            };
 
             updateRecipientMarker();
 
-            dashboardStatus.textContent =
-                watchId !== null
-                    ? "Both users are sharing live locations."
-                    : "Recipient is sharing live location.";
+            if (recipientStatus) {
+
+                recipientStatus.textContent =
+                    "Recipient is sharing live location.";
+            }
 
         } else {
 
             recipientLocation = null;
 
-            if (recipientMarker) {
+            // Hide map when recipient is not sharing.
+            hideRecipientMap();
 
-                map.removeLayer(recipientMarker);
-                recipientMarker = null;
+            if (recipientStatus) {
+
+                recipientStatus.textContent = recipient.sharing
+                    ? "Location sharing is active. Waiting for GPS location..."
+                    : "Recipient has not started sharing, or sharing is stopped.";
+            }
+
+            if (recipientCoordinates) {
+
+                recipientCoordinates.textContent =
+                    "Recipient coordinates are not available.";
+            }
+
+            if (googleLocationBtn) {
+                googleLocationBtn.disabled = true;
+            }
+
+            if (googleDirectionsBtn) {
+                googleDirectionsBtn.disabled = true;
+            }
+
+            const navigationStatus =
+                document.getElementById("recipientNavigationStatus");
+
+            if (navigationStatus) {
+
+                navigationStatus.textContent =
+                    "Waiting for recipient location...";
             }
 
             calculateLiveDistance();
             calculateRoadDistance();
         }
 
+        if (watchId !== null && recipientLocation) {
+
+            dashboardStatus.textContent =
+                "Both users are sharing live locations.";
+
+        } else if (recipientLocation) {
+
+            dashboardStatus.textContent =
+                "Recipient is sharing live location.";
+        }
+
     } catch (error) {
 
-        console.log("Recipient location unavailable.");
+        console.error("Recipient location error:", error);
+
+        const status =
+            document.getElementById("recipientStatus");
+
+        if (status) {
+
+            status.textContent =
+                "Unable to connect. Retrying recipient location...";
+        }
     }
 }
 
@@ -750,6 +1028,7 @@ async function getRecipientLocation() {
 function startRecipientTracking() {
 
     if (recipientTimer) {
+
         clearInterval(recipientTimer);
     }
 
@@ -762,11 +1041,9 @@ function startRecipientTracking() {
 }
 
 
-
-
 // ==========================================
 // UNIVERSAL DESTINATION SEARCH
-// Photon Geocoding API
+// PHOTON GEOCODING API
 // ==========================================
 
 document.getElementById("searchDestinationBtn")
@@ -775,8 +1052,10 @@ document.getElementById("searchDestinationBtn")
     const destination = destinationInput.value.trim();
 
     if (!destination) {
+
         destinationStatus.textContent =
             "Enter a destination first.";
+
         return;
     }
 
@@ -798,15 +1077,20 @@ document.getElementById("searchDestinationBtn")
         const response = await fetch(url);
 
         if (!response.ok) {
-            throw new Error("Search service error: " + response.status);
+
+            throw new Error(
+                "Search service error: " + response.status
+            );
         }
 
         const data = await response.json();
         const results = data.features || [];
 
         if (results.length === 0) {
+
             destinationStatus.textContent =
                 "Destination not found. Try another spelling.";
+
             return;
         }
 
@@ -816,6 +1100,7 @@ document.getElementById("searchDestinationBtn")
         const lat = Number(place.geometry.coordinates[1]);
 
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+
             throw new Error("Invalid destination coordinates.");
         }
 
@@ -831,23 +1116,29 @@ document.getElementById("searchDestinationBtn")
             properties.country
         ].filter(Boolean).join(", ");
 
-        // Save destination coordinates
         document.getElementById("destinationLat").value = lat;
         document.getElementById("destinationLng").value = lng;
 
-        // Remove previous marker
+        saveLiveTrackData();
+
         if (destinationMarker) {
+
             map.removeLayer(destinationMarker);
         }
 
-        // Add destination marker
         destinationMarker = L.marker([lat, lng])
             .addTo(map)
             .bindPopup("Destination: " + placeDetails)
             .openPopup();
 
-        // Move map to destination
-        map.setView([lat, lng], 15);
+        // Only move the map when its section is visible.
+        if (
+            liveMapSection &&
+            liveMapSection.style.display !== "none"
+        ) {
+
+            map.setView([lat, lng], 15);
+        }
 
         destinationStatus.textContent =
             "Destination found: " + placeDetails;
@@ -858,12 +1149,8 @@ document.getElementById("searchDestinationBtn")
 
         destinationStatus.textContent =
             "Search failed. Please try again.";
-
     }
-
 });
-
-
 
 
 // ==========================================
@@ -875,11 +1162,46 @@ function showRouteResult(elementId, result) {
     const container =
         document.getElementById(elementId);
 
+    const isYourRoute = elementId === "yourRouteResult";
+
+    const statusId = isYourRoute
+        ? "yourNavigationStatus"
+        : "recipientNavigationStatus";
+
+    const distanceId = isYourRoute
+        ? "yourRemainingDistance"
+        : "recipientRemainingDistance";
+
+    const etaId = isYourRoute
+        ? "yourETA"
+        : "recipientETA";
+
+    const statusElement =
+        document.getElementById(statusId);
+
+    const distanceElement =
+        document.getElementById(distanceId);
+
+    const etaElement =
+        document.getElementById(etaId);
+
     if (!result || !result.success) {
 
         container.textContent =
             result?.message ||
             "Location or route unavailable.";
+
+        if (statusElement) {
+            statusElement.textContent = "Route unavailable.";
+        }
+
+        if (distanceElement) {
+            distanceElement.textContent = "Remaining Distance: --";
+        }
+
+        if (etaElement) {
+            etaElement.textContent = "Estimated Arrival: --";
+        }
 
         return;
     }
@@ -896,6 +1218,26 @@ function showRouteResult(elementId, result) {
         <p>Distance: ${fastest.distance_km} km</p>
         <p>Estimated Time: ${fastest.duration_min} minutes</p>
     `;
+
+    if (statusElement) {
+
+        statusElement.textContent =
+            "Navigation route is ready.";
+    }
+
+    if (distanceElement) {
+
+        distanceElement.textContent =
+            "Remaining Distance: " +
+            fastest.distance_km + " km";
+    }
+
+    if (etaElement) {
+
+        etaElement.textContent =
+            "Estimated Arrival: approximately " +
+            fastest.duration_min + " minutes travel time";
+    }
 }
 
 
@@ -906,6 +1248,7 @@ function showRouteResult(elementId, result) {
 function clearRoutes() {
 
     routeLines.forEach(function (line) {
+
         map.removeLayer(line);
     });
 
@@ -924,6 +1267,7 @@ function drawRoute(route, color, label, dashed = false) {
     const line = L.geoJSON(route.geometry, {
 
         style: {
+
             color: color,
             weight: 5,
             opacity: 0.85,
@@ -953,14 +1297,18 @@ document.getElementById("calculateRoutesBtn")
 
     if (!destinationLat || !destinationLng) {
 
-        alert("Please search and select a destination first.");
+        alert(
+            "Please search and select a destination first."
+        );
 
         return;
     }
 
     if (!myLocation && !recipientLocation) {
 
-        alert("Neither live location is available yet.");
+        alert(
+            "Neither live location is available yet."
+        );
 
         return;
     }
@@ -1060,16 +1408,24 @@ document.getElementById("calculateRoutesBtn")
         const allLayers = [...routeLines];
 
         if (myMarker) allLayers.push(myMarker);
+
         if (recipientMarker) allLayers.push(recipientMarker);
+
         if (destinationMarker) allLayers.push(destinationMarker);
 
         if (allLayers.length > 0) {
 
             const group = L.featureGroup(allLayers);
 
-            map.fitBounds(
-                group.getBounds().pad(0.15)
-            );
+            if (
+                liveMapSection &&
+                liveMapSection.style.display !== "none"
+            ) {
+
+                map.fitBounds(
+                    group.getBounds().pad(0.15)
+                );
+            }
         }
 
     } catch (error) {
@@ -1123,12 +1479,14 @@ async function searchPlaces() {
         const response = await fetch(searchURL);
 
         if (!response.ok) {
+
             throw new Error("Search service unavailable");
         }
 
         const results = await response.json();
 
         placeMarkers.forEach(function (marker) {
+
             map.removeLayer(marker);
         });
 
@@ -1186,6 +1544,15 @@ async function searchPlaces() {
 
             item.addEventListener("click", function () {
 
+                if (
+                    liveMapSection &&
+                    liveMapSection.style.display === "none"
+                ) {
+                    placeSearchStatus.textContent =
+                        "Map is hidden until recipient shares location.";
+                    return;
+                }
+
                 map.setView([lat, lng], 16);
 
                 marker.openPopup();
@@ -1194,7 +1561,12 @@ async function searchPlaces() {
             placeResults.appendChild(item);
         });
 
-        if (bounds.length > 0) {
+        // Fit bounds only when map is visible.
+        if (
+            bounds.length > 0 &&
+            liveMapSection &&
+            liveMapSection.style.display !== "none"
+        ) {
 
             map.fitBounds(bounds, {
 
@@ -1243,89 +1615,251 @@ placeSearchInput.addEventListener(
 calculateLiveDistance();
 calculateRoadDistance();
 
-console.log("LiveTrack Dashboard Loaded Successfully");
 
-// ======================================
-// LIVE NAVIGATION STATUS PANEL
-// ======================================
+// ==========================================
+// LIVETRACK - AUTO SAVE & RESTORE
+// ==========================================
 
-// Keep the existing route display function.
-const originalShowRouteResult = showRouteResult;
+const LIVETRACK_STORAGE_KEY =
+    "livetrack_dashboard_data";
 
-// Update navigation information after route calculation.
-showRouteResult = function(elementId, result) {
 
-    originalShowRouteResult(elementId, result);
+// ==========================================
+// SAVE ALL DASHBOARD DATA
+// ==========================================
 
-    const isYourRoute = elementId === "yourRouteResult";
+function saveLiveTrackData() {
 
-    const statusId = isYourRoute
-        ? "yourNavigationStatus"
-        : "recipientNavigationStatus";
+    const data = {
 
-    const distanceId = isYourRoute
-        ? "yourRemainingDistance"
-        : "recipientRemainingDistance";
+        phone: phoneInput?.value || "",
 
-    const etaId = isYourRoute
-        ? "yourETA"
-        : "recipientETA";
+        destination: destinationInput?.value || "",
 
-    const statusElement = document.getElementById(statusId);
-    const distanceElement = document.getElementById(distanceId);
-    const etaElement = document.getElementById(etaId);
+        placeSearch: placeSearchInput?.value || "",
 
-    if (!result || !result.success) {
+        destinationLat:
+            document.getElementById("destinationLat")?.value || "",
 
-        statusElement.textContent = "Route unavailable.";
-        distanceElement.textContent = "Remaining Distance: --";
-        etaElement.textContent = "Estimated Arrival: --";
-        return;
+        destinationLng:
+            document.getElementById("destinationLng")?.value || "",
+
+        invitationPhone: invitationPhone,
+
+        shareURL: shareURL,
+
+        trackURL: trackURL,
+
+        smsText: smsText
+    };
+
+    try {
+
+        localStorage.setItem(
+            LIVETRACK_STORAGE_KEY,
+            JSON.stringify(data)
+        );
+
+        console.log("LiveTrack data saved.");
+
+    } catch (error) {
+
+        console.error("Save error:", error);
     }
-
-    const fastest = result.routes.fastest;
-
-    statusElement.textContent = "Navigation route is ready.";
-
-    distanceElement.textContent =
-        "Remaining Distance: " + fastest.distance_km + " km";
-
-    etaElement.textContent =
-        "Estimated Arrival: approximately " +
-        fastest.duration_min + " minutes travel time";
-};
+}
 
 
-// Update status when your location becomes available.
-const originalUpdateMyMarker = updateMyMarker;
+// Save when user types.
+[
+    phoneInput,
+    destinationInput,
+    placeSearchInput
+].forEach(element => {
 
-updateMyMarker = function() {
+    if (element) {
 
-    originalUpdateMyMarker();
+        element.addEventListener("input", saveLiveTrackData);
 
-    const status = document.getElementById(
-        "yourNavigationStatus"
-    );
-
-    if (status) {
-        status.textContent = "Your live location is active.";
+        element.addEventListener("change", saveLiveTrackData);
     }
-};
+});
 
 
-// Update status when recipient location becomes available.
-const originalUpdateRecipientMarker = updateRecipientMarker;
+// ==========================================
+// RESTORE DASHBOARD DATA
+// ==========================================
 
-updateRecipientMarker = function() {
+function restoreLiveTrackData() {
 
-    originalUpdateRecipientMarker();
+    const savedData =
+        localStorage.getItem(LIVETRACK_STORAGE_KEY);
 
-    const status = document.getElementById(
-        "recipientNavigationStatus"
-    );
+    if (!savedData) return;
 
-    if (status) {
-        status.textContent = "Recipient live location is active.";
+    try {
+
+        const data = JSON.parse(savedData);
+
+        if (phoneInput) {
+            phoneInput.value = data.phone || "";
+        }
+
+        if (destinationInput) {
+            destinationInput.value = data.destination || "";
+        }
+
+        if (placeSearchInput) {
+            placeSearchInput.value = data.placeSearch || "";
+        }
+
+        const latInput =
+            document.getElementById("destinationLat");
+
+        const lngInput =
+            document.getElementById("destinationLng");
+
+        if (latInput) {
+            latInput.value = data.destinationLat || "";
+        }
+
+        if (lngInput) {
+            lngInput.value = data.destinationLng || "";
+        }
+
+        invitationPhone = data.invitationPhone || "";
+
+        shareURL = data.shareURL || "";
+
+        trackURL = data.trackURL || "";
+
+        smsText = data.smsText || "";
+
+
+        // Restore invitation display.
+        if (shareURL && trackURL) {
+
+            if (shareOptions) {
+                shareOptions.style.display = "block";
+            }
+
+            const trackLink =
+                document.getElementById("trackLink");
+
+            if (trackLink) {
+
+                trackLink.textContent =
+                    "Tracking link: " + trackURL;
+            }
+
+            if (message) {
+
+                message.textContent =
+                    "Previous invitation restored.";
+            }
+        }
+
+
+        // Restore destination marker.
+        const lat = Number(data.destinationLat);
+        const lng = Number(data.destinationLng);
+
+        if (
+            data.destinationLat &&
+            data.destinationLng &&
+            Number.isFinite(lat) &&
+            Number.isFinite(lng)
+        ) {
+
+            destinationMarker = L.marker([lat, lng])
+                .addTo(map)
+                .bindPopup(
+                    "Saved Destination: " +
+                    (data.destination || "Destination")
+                );
+
+            if (destinationStatus) {
+
+                destinationStatus.textContent =
+                    "Restored destination: " +
+                    (data.destination || "Saved location");
+            }
+        }
+
+
+        // Do not restore consent checkbox.
+        // Do not automatically start owner GPS.
+
+        // Restart recipient polling.
+        if (trackURL) {
+
+            startRecipientTracking();
+
+            if (dashboardStatus) {
+
+                dashboardStatus.textContent =
+                    "Restored invitation. Checking recipient location...";
+            }
+        }
+
+        console.log(
+            "LiveTrack dashboard restored successfully."
+        );
+
+    } catch (error) {
+
+        console.error("Restore error:", error);
     }
-};
+}
 
+
+// ==========================================
+// AUTO SAVE ON PAGE EXIT
+// ==========================================
+
+window.addEventListener(
+    "pagehide",
+    saveLiveTrackData
+);
+
+document.addEventListener(
+    "visibilitychange",
+    function () {
+
+        if (document.visibilityState === "hidden") {
+
+            saveLiveTrackData();
+        }
+    }
+);
+
+
+// ==========================================
+// SAVE WHEN INVITATION IS CREATED
+// ==========================================
+
+if (shareOptions) {
+
+    const observer = new MutationObserver(function () {
+
+        saveLiveTrackData();
+    });
+
+    observer.observe(shareOptions, {
+
+        attributes: true,
+        childList: true,
+        subtree: true
+    });
+}
+
+
+// ==========================================
+// RESTORE WHEN PAGE LOADS
+// ==========================================
+
+restoreLiveTrackData();
+
+
+// ==========================================
+// AUTO SAVE & RESTORE COMPLETE
+// ==========================================

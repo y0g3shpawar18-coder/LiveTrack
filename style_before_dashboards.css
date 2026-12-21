@@ -1,0 +1,165 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #eef3f8;
+    color: #1e293b;
+}
+
+/* HEADER */
+
+.dashboard-header {
+    background: #142c45;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+.dashboard-header h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+/* DASHBOARD */
+
+.dashboard {
+    max-width: 1400px;
+    width: 100%;
+    margin: 30px auto;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+/* CARDS */
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    min-width: 0;
+}
+
+.card h2 {
+    color: #142c45;
+    margin-bottom: 18px;
+}
+
+/* FORM */
+
+label {
+    display: block;
+    margin: 12px 0 8px;
+}
+
+input[type="tel"],
+input[type="text"] {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.consent label {
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* BUTTONS */
+
+button,
+.map-actions a {
+    display: inline-block;
+    background: #087e8b;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    margin: 5px 3px;
+}
+
+button:hover,
+.map-actions a:hover {
+    background: #075e68;
+}
+
+/* STATUS */
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+#shareOptions {
+    margin-top: 20px;
+}
+
+#dashboardStatus {
+    color: #087e8b;
+    font-weight: bold;
+}
+
+/* MAP FIX */
+
+#map {
+    width: 100%;
+    height: 500px;
+    min-height: 400px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+}
+
+.leaflet-container {
+    width: 100%;
+    height: 100%;
+    font-family: Arial, sans-serif;
+}
+
+.map-note {
+    margin-top: 15px;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 700px) {
+
+    .dashboard {
+        grid-template-columns: 1fr;
+        margin: 15px auto;
+        padding: 10px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    #map {
+        height: 400px;
+        min-height: 350px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 25px;
+    }
+}
